@@ -1329,7 +1329,7 @@
           "format": "textarea",
           "required": false,
           "maxLength": 260,
-          "value": "اختر العدد اللي يناسبك من المنتجات واحصل على خصم الصندوق",
+          "value": "اختر العدد اللي يناسبك من المنتجات ونجهّزها لك في صندوق واحد",
           "placeholder": "",
           "multilanguage": true
         },
@@ -1446,7 +1446,7 @@
           "format": "text",
           "required": false,
           "maxLength": 60,
-          "value": "خصم 10٪ على الصندوق",
+          "value": "مثال: اكتب مكافأة الصندوق هنا",
           "placeholder": "",
           "multilanguage": true
         },
@@ -2915,7 +2915,7 @@
           "format": "text",
           "required": false,
           "maxLength": 80,
-          "value": "باقي لك {gap} وتحصل على شحن مجاني",
+          "value": "مثال: باقي لك {gap} وتحصل على شحن مجاني",
           "placeholder": "",
           "multilanguage": true
         },
@@ -2927,7 +2927,7 @@
           "format": "text",
           "required": false,
           "maxLength": 80,
-          "value": "مبروك! طلبك صار شحنه مجاني",
+          "value": "مثال: مبروك! وصلت لمبلغ الشحن المجاني",
           "placeholder": "",
           "multilanguage": true
         },
@@ -2939,7 +2939,7 @@
           "format": "text",
           "required": false,
           "maxLength": 80,
-          "value": "الشحن مجاني للطلبات فوق {amount}",
+          "value": "مثال: الشحن مجاني للطلبات فوق {amount} (عدّل المبلغ من الإعدادات)",
           "placeholder": "",
           "multilanguage": true
         },

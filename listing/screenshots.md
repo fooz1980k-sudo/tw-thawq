@@ -17,7 +17,7 @@ Upload the images in this folder (no added text or logos, per Salla rule 4.9). P
 ## 02-thawq-box-1600x1200.jpg
 - AR title: صمّم صندوقك
 - EN title: Build-your-box
-- AR desc: اختر العدد اللي يناسبك من المنتجات واحصل على خصم الصندوق — يعمل على الكمبيوتر والجوال وكل نصوصه وصوره قابلة للتعديل.
+- AR desc: اختر العدد اللي يناسبك من المنتجات ونجهّزها لك في صندوق واحد — يعمل على الكمبيوتر والجوال وكل نصوصه وصوره قابلة للتعديل.
 - EN desc: Build-your-box: tap products to fill a gift box of N pieces; the box drawing fills up live, completion unlocks the merchant's reward (coupon applied), optional gift note, add all in one tap.
 
 ## 03-thawq-budget-1600x1200.jpg
