@@ -1,33 +1,47 @@
-import { css, html, LitElement } from 'lit';
-import { property, state } from 'lit/decorators.js';
-import { base } from '../../shared/styles';
-import { card, cardCss } from '../../shared/card';
-import { money, Prod, products, style, localizedString } from '../../shared/salla';
+import { css, html, nothing } from 'lit';
+import { state } from 'lit/decorators.js';
+import { Smart } from '../../shared/ui';
+import { L, opt, num, list, t, money, smart, type Prod } from '../../shared/salla';
+import { icon } from '../../shared/icons';
 
-type Band = { label?: unknown; min?: number; max?: number };
-/** Shop by budget: tabs filter the chosen products by live price; empty bands are hidden automatically. */
-export default class ThawqBudget extends LitElement {
-  @property({ type: Object }) config?: { title?: unknown; subtitle?: unknown; products?: unknown; bands?: Band[]; color?: string };
-  @state() private list: Prod[] | null = null;
-  @state() private tab = 0;
-  private seq = 0;
-  static styles = [base, cardCss, css`
-    .tabs { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 24px; }
-    .t { all: unset; cursor: pointer; padding: 12px 20px; border-radius: 99px; border: 1px solid #0000001c; font-weight: 700; display: inline-flex; gap: 8px; align-items: center; transition: .3s; }
-    .t small { opacity: .55; font-weight: 500; } .t.on { background: var(--tf-accent); color: #fff; border-color: transparent; box-shadow: 0 14px 30px -14px var(--tf-accent); } .t.on small { opacity: .85; }
-    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 18px; } .grid > * { animation: up .45s both; } @keyframes up { from { opacity: 0; transform: translateY(14px); } }
+type R = Record<string, unknown>;
+interface B { label: string; min: number; max: number }
+/** Shop by budget: price-band chips (each showing how many products it holds) or a live amount slider; filters real store products and sorts them to fit the budget. */
+export default class ThawqBudget extends Smart {
+  @state() private pool: Prod[] = [];
+  @state() private band = -1;
+  @state() private amount = -1;
+  @state() private loaded = false;
+  static styles = [Smart.base, css`
+    .chips { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: calc(var(--gap) * 1.2); }
+    .ch { all: unset; cursor: pointer; padding: 10px 18px; border-radius: 999px; border: 1.5px solid var(--LINE); background: var(--CARD); font-weight: 700; display: inline-flex; gap: 8px; align-items: center; transition: all .25s; }
+    .ch small { opacity: .6; font-weight: 600; } .ch.on { background: var(--A); border-color: var(--A); color: #fff; } .ch.on small { opacity: .85; }
+    .sld { display: grid; gap: 10px; margin-bottom: calc(var(--gap) * 1.2); max-width: 560px; } .sld .v { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 20px; } .sld .v span { color: var(--A); display: grid; }
+    input[type=range] { width: 100%; accent-color: var(--A); } .sld small { opacity: .65; }
+    .empty { padding: 28px; text-align: center; opacity: .75; }
   `];
-  willUpdate(ch: Map<string, unknown>) { if (ch.has('config')) { const n = ++this.seq; this.list = null; this.tab = 0; products(this.config?.products).then((l) => { if (n === this.seq) this.list = l; }); } }
-  private bands() {
-    const b = (this.config?.bands ?? []).filter((x) => localizedString(x.label));
-    return b.length ? b : [{ label: 'أقل من 100', min: 0, max: 100 }, { label: '100 – 300', min: 100, max: 300 }, { label: 'أكثر من 300', min: 300, max: 0 }];
+  private bands(): B[] { return list<R>(this.c.bands).map((b) => ({ label: L(b.label), min: num(b.min, 0), max: num(b.max, 0) })).filter((b) => b.label); }
+  willUpdate(ch: Map<string, unknown>) {
+    if (!ch.has('config')) return; this.band = -1; this.amount = -1;
+    smart(this.c.products, opt(this.c.auto_source, 'best_selling'), 60).then((r) => { this.pool = r.items.filter((p) => p.available); this.loaded = true; });
   }
+  private inB = (p: Prod, b: B) => p.price >= b.min && (!b.max || p.price < b.max);
   render() {
-    const c = this.config ?? {}; const list = this.list ?? [];
-    const groups = this.bands().map((b) => ({ b, items: list.filter((p) => p.price >= Number(b.min ?? 0) && (!Number(b.max) || p.price < Number(b.max))) })).filter((g) => this.list === null || g.items.length);
-    const cur = groups[Math.min(this.tab, groups.length - 1)];
-    return html`<div class="wrap" style=${style(c.color)}><span class="eyebrow">💰 حسب ميزانيتك</span><h2 class="title">${localizedString(c.title) || 'هدية تناسب ميزانيتك'}</h2>${localizedString(c.subtitle) ? html`<p class="sub">${localizedString(c.subtitle)}</p>` : ''}
-      <div class="tabs" role="tablist">${groups.map((g, i) => html`<button class="t ${g === cur ? 'on' : ''}" role="tab" aria-selected=${g === cur} @click=${() => (this.tab = i)}>${localizedString(g.b.label)} <small>${g.items.length}</small></button>`)}</div>
-      <div class="grid" role="tabpanel">${this.list === null ? html`<div class="skel" style="height:300px"></div>` : cur?.items.sort((a, b) => b.rating - a.rating).map((p, i) => card(p, i === 0 ? 'الأعلى تقييماً' : p.regular > p.price ? `وفّر ${money(p.regular - p.price)}` : ''))}</div></div>`;
+    const c = this.c; const slider = opt(c.mode, 'chips') === 'slider'; const bands = this.bands();
+    if (!slider && !bands.length) return this.hints([t('أضف فئات سعرية.', 'Add price bands.')]) || nothing;
+    if (!this.loaded) return this.shell(html`<div class="grid">${[1, 2, 3, 4].map(() => html`<div class="skel" style="height:300px"></div>`)}</div>`);
+    if (!this.pool.length) return this.hints([t('لا توجد منتجات متاحة.', 'No products available.')]) || nothing;
+    const counts = bands.map((b) => this.pool.filter((p) => this.inB(p, b)).length);
+    const bi = this.band >= 0 ? this.band : Math.max(0, counts.findIndex((n) => n > 0));
+    const smax = num(c.slider_max, 1000); const amt = this.amount >= 0 ? this.amount : Math.min(smax, Math.round(smax / 2));
+    let items = slider ? this.pool.filter((p) => p.price <= amt) : this.pool.filter((p) => bands[bi] && this.inB(p, bands[bi]));
+    const s = opt(c.sort, 'best'); const target = slider ? amt : bands[bi]?.max || amt;
+    items = items.sort((a, b) => (s === 'low' ? a.price - b.price : s === 'high' ? b.price - a.price : Math.abs(target - a.price) - Math.abs(target - b.price) || b.rating - a.rating)).slice(0, num(c.limit, 8));
+    return this.shell(html`
+      ${slider ? html`<div class="sld"><div class="v"><span>${icon('wallet', 22)}</span>${t('ميزانيتي', 'My budget')}: ${money(amt)}</div>
+          <input type="range" min="0" max=${smax} step=${Math.max(5, Math.round(smax / 100))} .value=${String(amt)} aria-label=${t('الميزانية', 'Budget')} @input=${(e: Event) => (this.amount = Number((e.target as HTMLInputElement).value))} />
+          <small>${t(`${items.length} منتج ضمن ميزانيتك`, `${items.length} products within budget`)}</small></div>`
+        : html`<div class="chips" role="tablist">${bands.map((b, i) => html`<button class="ch ${i === bi ? 'on' : ''}" role="tab" aria-selected=${i === bi} @click=${() => (this.band = i)}>${b.label} <small>(${counts[i]})</small></button>`)}</div>`}
+      ${items.length ? html`<div class="grid">${items.map((p) => this.card(p))}</div>` : html`<div class="panel empty">${L(c.empty, t('ما فيه منتجات ضمن هذي الميزانية حالياً، جرّب فئة ثانية', 'Nothing in this budget yet'))}</div>`}`);
   }
 }
